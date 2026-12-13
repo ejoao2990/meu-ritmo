@@ -1,6 +1,7 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
 import {getFirestore,doc,getDoc,setDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
+import {getMessaging,getToken,onMessage,isSupported} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-messaging.js';
 
 const firebaseConfig={
   apiKey:'AIzaSyDLnc-5yu9EGhcXxfbxVsYpyraAt0Mwdik',
@@ -16,12 +17,16 @@ const auth=getAuth(app);
 const db=getFirestore(app);
 const provider=new GoogleAuthProvider();
 const ALLOWED_UID='UllytW5ElySXkunQDYWOeRJCbr22';
+const VAPID_KEY='BEgfSq2T0CnHv78rPTV10AAAkkim5vQKuny-vKUgVTWONp1ZrbCHwrVEOxifCB8of9pFkZ1vL05TBgUP-jDl-Sk';
 const gate=document.querySelector('#auth-gate');
 const loginButton=document.querySelector('#google-login');
 const userButton=document.querySelector('#user-btn');
 const authStatus=document.querySelector('#auth-status');
 const syncStatus=document.querySelector('#sync-status');
+const notificationButton=document.querySelector('#notification-btn');
 let activeUser=null;
+let messaging=null;
+let notificationToken='';
 
 function stateRef(uid){return doc(db,'users',uid,'app','state')}
 function setSync(text,ok=true){syncStatus.textContent=text;syncStatus.classList.toggle('ok',ok)}
@@ -39,6 +44,48 @@ async function saveState(state){
 }
 
 window.meuRitmoCloud={save:saveState};
+
+function deviceId(){
+  let id=localStorage.getItem('mr_device_id');
+  if(!id){id=crypto.randomUUID();localStorage.setItem('mr_device_id',id)}
+  return id;
+}
+
+async function enableNotifications(){
+  if(!activeUser){window.meuRitmoToast?.('Entre na conta antes de ativar as notificações.');return}
+  notificationButton.disabled=true;
+  try{
+    if(!await isSupported())throw new Error('messaging/unsupported-browser');
+    const permission=await Notification.requestPermission();
+    if(permission!=='granted')throw new Error('messaging/permission-blocked');
+    const registration=await navigator.serviceWorker.ready;
+    messaging=messaging||getMessaging(app);
+    notificationToken=await getToken(messaging,{vapidKey:VAPID_KEY,serviceWorkerRegistration:registration});
+    if(!notificationToken)throw new Error('messaging/token-unavailable');
+    await setDoc(doc(db,'users',activeUser.uid,'devices',deviceId()),{
+      token:notificationToken,
+      platform:navigator.userAgent,
+      enabled:true,
+      updatedAt:serverTimestamp()
+    },{merge:true});
+    notificationButton.textContent='🔔';
+    notificationButton.title='Notificações ativadas — toque para copiar o código de teste';
+    try{await navigator.clipboard.writeText(notificationToken)}catch(_error){}
+    window.meuRitmoToast?.('Notificações ativadas. Código de teste copiado.');
+  }catch(error){
+    console.error('Falha ao ativar notificações:',error);
+    const blocked=Notification.permission==='denied'||error.message==='messaging/permission-blocked';
+    window.meuRitmoToast?.(blocked?'Notificações bloqueadas. Libere a permissão nas configurações do Android.':'Não foi possível ativar as notificações.');
+  }finally{notificationButton.disabled=false}
+}
+
+notificationButton.addEventListener('click',async()=>{
+  if(notificationToken){
+    try{await navigator.clipboard.writeText(notificationToken);window.meuRitmoToast?.('Código de teste copiado.')}catch(_error){window.meuRitmoToast?.('Não foi possível copiar o código.')}
+    return;
+  }
+  await enableNotifications();
+});
 
 loginButton.addEventListener('click',async()=>{
   authStatus.textContent='Abrindo o Google…';
@@ -79,6 +126,11 @@ onAuthStateChanged(auth,async user=>{
     });
     gate.hidden=true;
     setSync('Sincronizado');
+    if(await isSupported()){
+      messaging=messaging||getMessaging(app);
+      onMessage(messaging,payload=>window.meuRitmoToast?.(payload.notification?.title||'Nova notificação do Meu Ritmo'));
+      if(Notification.permission==='granted')enableNotifications();
+    }
   }catch(error){
     console.error('Falha ao carregar:',error);
     authStatus.textContent='Acesso ao banco bloqueado. Confira as regras do Firestore.';

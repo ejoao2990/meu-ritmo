@@ -1,4 +1,17 @@
-const CACHE='meu-ritmo-v8';
+importScripts('https://www.gstatic.com/firebasejs/12.6.0/firebase-app-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/12.6.0/firebase-messaging-compat.js');
+
+firebase.initializeApp({
+  apiKey:'AIzaSyDLnc-5yu9EGhcXxfbxVsYpyraAt0Mwdik',
+  authDomain:'meu-ritmo-208f3.firebaseapp.com',
+  projectId:'meu-ritmo-208f3',
+  storageBucket:'meu-ritmo-208f3.firebasestorage.app',
+  messagingSenderId:'621542352630',
+  appId:'1:621542352630:web:5f56a8c3698346f85c6ed7'
+});
+firebase.messaging();
+
+const CACHE='meu-ritmo-v9';
 const ASSETS=['./index.html','./styles.css','./app.js','./firebase.js','./manifest.webmanifest','./icon.svg'];
 
 self.addEventListener('install',event=>{

@@ -23,6 +23,7 @@ const monthKey=d=>{const x=new Date(d+'T12:00:00');return `${x.getFullYear()}-${
 const currentKey=monthKey(new Date().toISOString().slice(0,10));
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2400)}
+window.meuRitmoToast=toast;
 function cardMonth(t){if(t.type!=='gasto'||!t.bank)return monthKey(t.date);const d=new Date(t.date+'T12:00:00'),cut=t.bank==='Inter'?1:21;if(d.getDate()>=cut)d.setMonth(d.getMonth()+1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}
 function installmentsFor(t){if(t.type!=='gasto')return [];const count=Number(t.installments)||1,base=new Date((cardMonth(t)+'-01')+'T12:00:00');return Array.from({length:count},(_,i)=>{const d=new Date(base);d.setMonth(d.getMonth()+i);return{month:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,value:Number(t.value)/count,bank:t.bank,origin:t.origin,category:t.category}})}
 function valuesFor(key=currentKey){const income=transactions.filter(t=>t.type==='renda'&&monthKey(t.date)===key).reduce((a,t)=>a+Number(t.value),0);const expenses=transactions.flatMap(installmentsFor).filter(i=>i.month===key).reduce((a,i)=>a+i.value,0);return{income,expenses,balance:income-expenses}}

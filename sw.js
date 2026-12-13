@@ -1,4 +1,4 @@
-const CACHE='meu-ritmo-v6';
+const CACHE='meu-ritmo-v7';
 const ASSETS=['./','index.html','styles.css','app.js','firebase.js','manifest.webmanifest','icon.svg'];
 
 self.addEventListener('install',event=>{

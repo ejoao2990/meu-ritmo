@@ -15,6 +15,7 @@ const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
 const provider=new GoogleAuthProvider();
+const ALLOWED_UID='UllytW5ElySXkunQDYWOeRJCbr22';
 const gate=document.querySelector('#auth-gate');
 const loginButton=document.querySelector('#google-login');
 const userButton=document.querySelector('#user-btn');
@@ -58,6 +59,13 @@ userButton.addEventListener('click',async()=>{
 onAuthStateChanged(auth,async user=>{
   activeUser=user;
   if(!user){gate.hidden=false;userButton.textContent='J';setSync('Offline',false);authStatus.textContent='Entre para continuar.';return}
+  if(user.uid!==ALLOWED_UID){
+    activeUser=null;
+    await signOut(auth);
+    gate.hidden=false;
+    authStatus.textContent='Esta conta não tem autorização para acessar o Meu Ritmo.';
+    return;
+  }
   authStatus.textContent='Carregando seus dados…';
   userButton.textContent=(user.displayName||'J').charAt(0).toUpperCase();
   userButton.title=user.email||'Conta Google';

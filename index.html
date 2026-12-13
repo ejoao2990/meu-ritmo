@@ -11,6 +11,16 @@
   <title>Meu Ritmo</title>
 </head>
 <body>
+  <div class="auth-gate" id="auth-gate">
+    <div class="auth-card">
+      <span class="auth-logo">M</span>
+      <p class="eyebrow">ÁREA PESSOAL</p>
+      <h1>Bem-vindo ao Meu Ritmo</h1>
+      <p>Entre com sua conta Google para acessar e sincronizar seus dados com segurança.</p>
+      <button class="btn primary google-login" id="google-login"><span>G</span> Entrar com Google</button>
+      <small id="auth-status">Conectando ao Firebase…</small>
+    </div>
+  </div>
   <aside class="sidebar">
     <a class="brand" href="#inicio" aria-label="Meu Ritmo — início"><span class="brand-mark">M</span><span>Meu Ritmo</span></a>
     <nav aria-label="Navegação principal">
@@ -32,7 +42,7 @@
     <header class="topbar">
       <button class="mobile-menu" aria-label="Abrir menu">☰</button>
       <div><p class="eyebrow" id="today"></p><h1 id="page-title">Olá, João! <span>👋</span></h1></div>
-      <div class="header-actions"><button class="icon-btn" id="privacy-btn" title="Ocultar valores">◉</button><button class="icon-btn" id="install-btn" title="Instalar aplicativo" hidden>↓</button><button class="avatar">J</button></div>
+      <div class="header-actions"><span class="sync-status" id="sync-status">Offline</span><button class="icon-btn" id="privacy-btn" title="Ocultar valores">◉</button><button class="icon-btn" id="install-btn" title="Instalar aplicativo" hidden>↓</button><button class="avatar" id="user-btn" title="Conta Google">J</button></div>
     </header>
 
     <section class="page active" id="inicio">
@@ -75,5 +85,6 @@
   </div>
   <div class="toast" id="toast" role="status"></div>
   <script src="app.js"></script>
+  <script type="module" src="firebase.js"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
-const CACHE='meu-ritmo-v2';
-const ASSETS=['./','index.html','styles.css','app.js','manifest.webmanifest','icon.svg'];
+const CACHE='meu-ritmo-v3';
+const ASSETS=['./','index.html','styles.css','app.js','firebase.js','manifest.webmanifest','icon.svg'];
 
 self.addEventListener('install',event=>{
   self.skipWaiting();

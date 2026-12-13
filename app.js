@@ -3,8 +3,19 @@ const HABITS={corrida:'#f26a21',leitura:'#6e7fdb','português':'#3ea47b','bíbli
 const COLORS=['#f26a21','#ff9a5f','#d94f0d','#6e7fdb','#3ea47b','#d89b35','#af67ce','#49b7a8'];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const load=(k,f=[])=>JSON.parse(localStorage.getItem(k)||JSON.stringify(f));
-const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const save=(k,v)=>{localStorage.setItem(k,JSON.stringify(v));scheduleCloudSync()};
 let transactions=load('mr_transactions'),activities=load('mr_activities'),fixed=load('mr_fixed');
+let cloudSyncTimer=null;
+function scheduleCloudSync(){clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(()=>window.meuRitmoCloud?.save({transactions,activities,fixed}),350)}
+window.applyCloudState=state=>{
+  transactions=Array.isArray(state.transactions)?state.transactions:[];
+  activities=Array.isArray(state.activities)?state.activities:[];
+  fixed=Array.isArray(state.fixed)?state.fixed:[];
+  localStorage.setItem('mr_transactions',JSON.stringify(transactions));
+  localStorage.setItem('mr_activities',JSON.stringify(activities));
+  localStorage.setItem('mr_fixed',JSON.stringify(fixed));
+  renderAll();
+};
 let calendarDate=new Date(); let installPrompt;
 const money=v=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(v)||0);
 const dateBR=d=>new Date(d+'T12:00:00').toLocaleDateString('pt-BR');

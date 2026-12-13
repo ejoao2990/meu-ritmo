@@ -1,5 +1,5 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js';
-import {getAuth,GoogleAuthProvider,signInWithRedirect,getRedirectResult,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
 import {getFirestore,doc,getDoc,setDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
 
 const firebaseConfig={
@@ -40,19 +40,15 @@ async function saveState(state){
 window.meuRitmoCloud={save:saveState};
 
 loginButton.addEventListener('click',async()=>{
-  authStatus.textContent='Redirecionando para o Google…';
+  authStatus.textContent='Abrindo o Google…';
   loginButton.disabled=true;
-  try{await signInWithRedirect(auth,provider)}catch(error){
+  try{await signInWithPopup(auth,provider)}catch(error){
     console.error('Falha ao iniciar login:',error);
-    authStatus.textContent=`Não foi possível entrar (${error.code||'erro desconhecido'}).`;
+    authStatus.textContent=error.code==='auth/popup-closed-by-user'
+      ?'A janela de login foi fechada antes de concluir.'
+      :`Não foi possível entrar (${error.code||'erro desconhecido'}).`;
     loginButton.disabled=false;
   }
-});
-
-getRedirectResult(auth).catch(error=>{
-  console.error('Falha no retorno do login:',error);
-  authStatus.textContent=`O Google não concluiu o acesso (${error.code||'erro desconhecido'}).`;
-  loginButton.disabled=false;
 });
 
 userButton.addEventListener('click',async()=>{

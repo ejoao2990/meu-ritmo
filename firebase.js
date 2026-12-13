@@ -3,7 +3,7 @@ import {getAuth,GoogleAuthProvider,signInWithRedirect,getRedirectResult,signOut,
 import {getFirestore,doc,getDoc,setDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
 
 const firebaseConfig={
-  apiKey:'AIzaSyDLnc-5yu9EGhcXxfbXVsYpyraAt0Mwdik',
+  apiKey:'AIzaSyDLnc-5yu9EGhcXxfbxVsYpyraAt0Mwdik',
   authDomain:'meu-ritmo-208f3.firebaseapp.com',
   projectId:'meu-ritmo-208f3',
   storageBucket:'meu-ritmo-208f3.firebasestorage.app',

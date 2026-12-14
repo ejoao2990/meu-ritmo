@@ -11,7 +11,7 @@ firebase.initializeApp({
 });
 firebase.messaging();
 
-const CACHE='meu-ritmo-v9';
+const CACHE='meu-ritmo-v10';
 const ASSETS=['./index.html','./styles.css','./app.js','./firebase.js','./manifest.webmanifest','./icon.svg'];
 
 self.addEventListener('install',event=>{

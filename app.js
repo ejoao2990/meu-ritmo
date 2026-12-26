@@ -29,6 +29,7 @@ window.applyCloudState=state=>{
   transactions=Array.isArray(state.transactions)?state.transactions:[];
   activities=Array.isArray(state.activities)?state.activities:[];
   fixed=Array.isArray(state.fixed)?state.fixed:[];
+  for(const item of fixed)item.start??=currentKey;
   localStorage.setItem('mr_transactions',JSON.stringify(transactions));
   localStorage.setItem('mr_activities',JSON.stringify(activities));
   localStorage.setItem('mr_fixed',JSON.stringify(fixed));
@@ -70,17 +71,42 @@ function cardMonth(t){
   const last=new Date(...[Number(key.slice(0,4)),Number(key.slice(5)),0]).getDate();
   return shiftMonth(key,day>=Math.min(last,card.best)?1:0);
 }
-function installmentsFor(t){if(t.type!=='gasto')return [];const count=Number(t.installments)||1,base=new Date((cardMonth(t)+'-01')+'T12:00:00');return Array.from({length:count},(_,i)=>{const d=new Date(base);d.setMonth(d.getMonth()+i);return{month:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,value:Number(t.value)/count,bank:t.bank,origin:t.origin,category:t.category}})}
-function valuesFor(key=currentKey){const income=transactions.filter(t=>t.type==='renda'&&monthKey(t.date)===key).reduce((a,t)=>a+Number(t.value),0);const expenses=transactions.flatMap(installmentsFor).filter(i=>i.month===key).reduce((a,i)=>a+i.value,0);return{income,expenses,balance:income-settings.payments.filter(p=>p.date.startsWith(key)).reduce((sum,p)=>sum+p.value,0)}}
+function installmentsFor(t){
+  if(t.type!=='gasto')return [];
+  const count=Number(t.installments)||1;
+  const cents=Math.round(t.value*100);
+  const first=cardMonth(t);
+  return Array.from({length:count},(_,i)=>({
+    month:shiftMonth(first,i),
+    value:(Math.floor(cents/count)+(i<cents%count?1:0))/100,
+    bank:t.bank,origin:t.origin,category:t.category,date:t.date,
+    label:count>1?'Parcela '+(i+1)+'/'+count:'Compra'
+  }));
+}
+function chargesFor(key){
+  const items=transactions.flatMap(installmentsFor).filter(i=>i.month===key);
+  for(const month of [shiftMonth(key,-1),key]){
+    const last=new Date(Number(month.slice(0,4)),Number(month.slice(5)),0).getDate();
+    for(const x of fixed){
+      if(month<(x.start||currentKey))continue;
+      const date=month+'-'+String(Math.min(last,Number(x.day))).padStart(2,'0');
+      if(cardMonth({date,bank:x.bank})===key){
+        items.push({month:key,date,bank:x.bank,origin:x.name,category:x.category||'Sem categoria',value:Number(x.value),label:'Gasto fixo'});
+      }
+    }
+  }
+  return items.sort((a,b)=>a.date.localeCompare(b.date));
+}
+function valuesFor(key=currentKey){const income=transactions.filter(t=>t.type==='renda'&&monthKey(t.date)===key).reduce((a,t)=>a+Number(t.value),0);const expenses=chargesFor(key).reduce((a,i)=>a+i.value,0);return{income,expenses,balance:income-settings.payments.filter(p=>p.date.startsWith(key)).reduce((sum,p)=>sum+p.value,0)}}
 function navigate(id){$$('.page').forEach(p=>p.classList.toggle('active',p.id===id));$$('.nav-link').forEach(a=>a.classList.toggle('active',a.dataset.page===id));const names={inicio:'Olá, João! 👋',cartoes:'Cartões',financeiro:'Financeiro',fixos:'Gastos fixos',anual:'Visão anual',rotina:'Atividades',calendario:'Calendário',insights:'Insights'};$('#page-title').textContent=names[id]||'Meu Ritmo';location.hash=id;$('.sidebar').classList.remove('open');renderAll()}
 function renderHome(){const v=valuesFor();$('#stat-income').textContent=$('#fin-income').textContent=money(v.income);$('#stat-expense').textContent=$('#fin-expense').textContent=money(v.expenses);$('#stat-balance').textContent=$('#fin-balance').textContent=money(v.balance);const acts=activities.filter(a=>monthKey(a.date)===currentKey);$('#stat-activities').textContent=acts.length;const now=new Date(),start=new Date(now);start.setDate(now.getDate()-((now.getDay()+6)%7));let active=0;$('#week-strip').innerHTML=Array.from({length:7},(_,i)=>{const d=new Date(start);d.setDate(start.getDate()+i);const key=d.toISOString().slice(0,10),has=activities.some(a=>a.date===key);if(has)active++;return `<div class="day ${has?'active':''}"><span>${['SEG','TER','QUA','QUI','SEX','SÁB','DOM'][i]}</span><strong>${d.getDate()}</strong></div>`}).join('');$('#week-count').textContent=`${active} de 7 dias ativos`;renderAlerts()}
 let selectedMonth=currentKey;
 function invoice(bank,month){
-  const total=transactions.filter(t=>t.bank===bank).flatMap(installmentsFor)
-    .filter(i=>i.month===month).reduce((sum,i)=>sum+i.value,0);
+  const items=chargesFor(month).filter(i=>i.bank===bank);
+  const total=items.reduce((sum,i)=>sum+Math.round(i.value*100),0)/100;
   const paid=settings.payments.filter(p=>p.bank===bank&&p.month===month)
     .reduce((sum,p)=>sum+p.value,0);
-  return {total,paid,open:Math.max(0,Math.round((total-paid)*100)/100)};
+  return {items,total,paid,open:Math.max(0,Math.round((total-paid)*100)/100)};
 }
 function renderAlerts(){
   const next=shiftMonth(selectedMonth,1);
@@ -92,6 +118,7 @@ function renderAlerts(){
       <h2>${money(total)}</h2>
       <p>${open?'Em aberto '+money(open):paid?'✓ Pago':'Sem compras'} ${paid?' · Pago '+money(paid):''}</p>
       <p>Próximo mês (${next.slice(5)}/${next.slice(0,4)}) · ${money(invoice(card.name,next).total)}</p>
+      <button class="btn ghost" data-details="${index}">Detalhes</button>
       ${open?`<button class="btn primary" data-pay="${index}">Pagar</button>`:''}
       ${paid?`<button class="btn ghost" data-undo="${index}">Desfazer pagamento</button>`:''}</article>`;
   }).join('');
@@ -105,6 +132,17 @@ $('#card-month').onchange=e=>{
   renderAlerts();
 };
 document.addEventListener('click',e=>{
+  if(e.target.dataset.details!==undefined){
+    const bank=settings.cards[e.target.dataset.details].name;
+    const {items,total,paid,open}=invoice(bank,selectedMonth);
+    $('#modal-title').textContent=bank+' · '+selectedMonth.split('-').reverse().join('/');
+    $('#modal-form').innerHTML=`<div style="max-height:45vh;overflow:auto">${items.map(i=>`
+      <p><strong>${escapeText(i.origin)} · ${money(i.value)}</strong><br>
+      ${dateBR(i.date)} · ${escapeText(i.category)} · ${i.label}</p>`).join('')||'Sem cobranças'}</div>
+      <p>Total ${money(total)} · Pago ${money(paid)} · Em aberto ${money(open)}</p>`;
+    $('#modal-backdrop').hidden=false;
+    return;
+  }
   const {pay,undo}=e.target.dataset;
   if(pay===undefined&&undo===undefined)return;
   const bank=settings.cards[pay??undo].name;
@@ -118,7 +156,7 @@ document.addEventListener('click',e=>{
   }
   persist();
 });
-function renderFinance(){const parts=transactions.flatMap(installmentsFor).filter(i=>i.month===currentKey);const next=settings.cards.reduce((sum,c)=>sum+invoice(c.name,currentKey).open,0);
+function renderFinance(){const parts=chargesFor(currentKey);const next=settings.cards.reduce((sum,c)=>sum+invoice(c.name,currentKey).open,0);
   $('#next-invoice').textContent=money(next);
   const byCat=Object.create(null);
   parts.forEach(i=>byCat[i.category]=(byCat[i.category]||0)+i.value);
@@ -128,13 +166,23 @@ function renderFinance(){const parts=transactions.flatMap(installmentsFor).filte
 }
 function drawDonut(data){const c=$('#category-chart'),ctx=c.getContext('2d'),entries=Object.entries(data).sort((a,b)=>b[1]-a[1]).slice(0,5),total=entries.reduce((a,e)=>a+e[1],0);ctx.clearRect(0,0,c.width,c.height);if(!total){ctx.strokeStyle='#eee8e4';ctx.lineWidth=32;ctx.beginPath();ctx.arc(120,120,75,0,Math.PI*2);ctx.stroke();$('#category-legend').innerHTML='<small>Nenhum gasto neste mês.</small>';return}let start=-Math.PI/2;entries.forEach(([_,v],i)=>{const end=start+(v/total)*Math.PI*2;ctx.strokeStyle=COLORS[i];ctx.lineWidth=34;ctx.beginPath();ctx.arc(120,120,75,start,end);ctx.stroke();start=end});ctx.fillStyle='#211d1a';ctx.textAlign='center';ctx.font='700 19px system-ui';ctx.fillText(money(total),120,116);ctx.fillStyle='#8b817b';ctx.font='10px system-ui';ctx.fillText('TOTAL',120,135);$('#category-legend').innerHTML=entries.map(([k,v],i)=>`<div><span><i style="background:${COLORS[i]}"></i>${escapeText(k)}</span><strong>${money(v)}</strong></div>`).join('')}
 function renderTransactions(){const f=$('#transaction-filter').value||'all',list=transactions.filter(t=>f==='all'||t.type===f).sort((a,b)=>b.date.localeCompare(a.date));$('#transaction-table').innerHTML=list.length?list.map(t=>`<tr><td><span class="type-pill ${t.type}">${cap(t.type)}</span></td><td><strong>${t.origin}</strong>${t.type==='pix'?`<small> · ${t.direction==='recebido'?'Recebido':'Enviado'}</small>`:''}</td><td>${escapeText(t.category||t.bank)||'—'}${t.installments>1?` · ${t.installments}x`:''}</td><td>${dateBR(t.date)}</td><td class="value"><strong>${t.type==='gasto'||(t.type==='pix'&&t.direction==='enviado')?'-':'+'} ${money(t.value)}</strong></td><td><button class="delete" data-delete-transaction="${t.id}">×</button></td></tr>`).join(''):'<tr><td colspan="6">Nenhum lançamento registrado.</td></tr>'}
-function renderFixed(){const el=$('#fixed-grid');el.innerHTML=fixed.length?fixed.map(x=>`<article class="fixed-card"><div class="top"><span class="bank ${escapeText(x.bank.toLowerCase())}">${escapeText(x.bank)}</span><button class="delete" data-delete-fixed="${x.id}">×</button></div><strong>${money(x.value)}</strong><small>${x.name} · dia ${x.day}</small></article>`).join(''):'<div class="empty-state"><strong>Nenhum gasto fixo ainda.</strong><br><small>Cadastre assinaturas, seguros e outras cobranças recorrentes.</small></div>'}
+$('#fixed-grid').onchange=e=>{
+  const item=fixed.find(x=>x.id===e.target.dataset.fixedCategory);
+  if(item){
+    item.category=e.target.value;
+    save('mr_fixed',fixed);
+    renderAll();
+  }
+};
+function renderFixed(){const el=$('#fixed-grid');el.innerHTML=fixed.length?fixed.map(x=>`<article class="fixed-card"><div class="top"><span class="bank ${escapeText(x.bank.toLowerCase())}">${escapeText(x.bank)}</span><button class="delete" data-delete-fixed="${x.id}">×</button></div><strong>${money(x.value)}</strong><small>${escapeText(x.name)} · dia ${x.day}</small><label>Categoria <select data-fixed-category="${x.id}"><option value="">Sem categoria</option>${options(CATEGORIES)}</select></label></article>`).join(''):'<div class="empty-state"><strong>Nenhum gasto fixo ainda.</strong><br><small>Cadastre assinaturas, seguros e outras cobranças recorrentes.</small></div>';
+  for(const field of el.querySelectorAll('[data-fixed-category]'))field.value=fixed.find(x=>x.id===field.dataset.fixedCategory).category||'';
+}
 function renderActivities(){const counts={};activities.filter(a=>monthKey(a.date)===currentKey).forEach(a=>counts[a.category]=(counts[a.category]||0)+1);$('#habit-summary').innerHTML=Object.entries(HABITS).map(([h,color])=>`<article class="habit-card" style="--habit-color:${color}"><div class="top"><span>${escapeText(cap(h))}</span><small>este mês</small></div><strong>${counts[h]||0}</strong><small>registros concluídos</small></article>`).join('');$('#activity-table').innerHTML=activities.length?activities.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(a=>{const mins=!a.start?0:(new Date(`2000-01-01T${a.end}`)-new Date(`2000-01-01T${a.start}`))/60000;return `<tr><td><span class="dot" style="background:${HABITS[a.category]}"></span><strong>${escapeText(cap(a.category))}</strong></td><td>${escapeText(a.description||"✓ Feito")}</td><td>${dateBR(a.date)}</td><td>${a.start?`${a.start}–${a.end}`:'✓ Feito'}</td><td>${mins>0?`${mins} min`:'—'}</td><td><button class="delete" data-delete-activity="${a.id}">×</button></td></tr>`}).join(''):'<tr><td colspan="6">Nenhuma atividade registrada.</td></tr>'}
 function renderCalendar(){const y=calendarDate.getFullYear(),m=calendarDate.getMonth(),first=new Date(y,m,1),last=new Date(y,m+1,0),offset=(first.getDay()+6)%7;$('#calendar-label').textContent=first.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});let html=['SEG','TER','QUA','QUI','SEX','SÁB','DOM'].map(d=>`<div class="weekday">${d}</div>`).join('');for(let i=0;i<42;i++){const d=new Date(y,m,1-offset+i),key=d.toISOString().slice(0,10),acts=activities.filter(a=>a.date===key);html+=`<div class="calendar-day ${d.getMonth()!==m?'muted':''}">${d.getDate()}<div class="calendar-dots">${acts.slice(0,10).map(a=>`<i title="${escapeText(a.category)}: ${escapeText(a.description)}" style="background:${HABITS[a.category]}"></i>`).join('')}</div></div>`}$('#calendar').innerHTML=html;$('#activity-legend').innerHTML=Object.entries(HABITS).map(([h,c])=>`<span><i style="background:${c}"></i>${escapeText(cap(h))}</span>`).join('')}
 function renderInsights(){const weekdays=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],counts=Array(7).fill(0);activities.forEach(a=>counts[new Date(a.date+'T12:00:00').getDay()]++);const max=Math.max(...counts,1);$('#weekday-bars').innerHTML=counts.map((n,i)=>`<div class="bar-row"><span>${weekdays[i]}</span><div class="bar-track"><div class="bar-fill" style="width:${n/max*100}%"></div></div><strong>${n}</strong></div>`).join('');$('#time-insights').innerHTML=Object.keys(HABITS).map(h=>{const list=activities.filter(a=>a.category===h);const avg=list.length&&list.every(a=>a.start)?Math.round(list.reduce((s,a)=>s+Number(a.start.split(':')[0]),0)/list.length):null;return `<div class="insight-item"><span><i class="dot" style="background:${HABITS[h]}"></i>${escapeText(cap(h))}</span><strong>${avg===null?'Sem dados':avg<12?`Manhã · ${avg}h`:avg<18?`Tarde · ${avg}h`:`Noite · ${avg}h`}</strong></div>`}).join('')}
 function topCategories(key){
   const totals=new Map();
-  for(const item of transactions.flatMap(installmentsFor)){
+  for(const item of chargesFor(key)){
     if(item.month===key)totals.set(item.category,(totals.get(item.category)||0)+item.value);
   }
   return [...totals].map(([category,value])=>({category,value})).sort((a,b)=>b.value-a.value).slice(0,3);
@@ -192,7 +240,7 @@ function openModal(type){const form=$('#modal-form');$('#modal-backdrop').hidden
       const obj=Object.fromEntries(new FormData(form));
       if(obj.done)obj.description='✓ Feito';
       if(obj.start&&obj.end<=obj.start){toast('O término precisa ser depois do início.');return}obj.id=crypto.randomUUID();activities.push(obj);save('mr_activities',activities);closeModal();renderAll();toast('Atividade registrada.')}}
-  if(type==='fixed'){const today=new Date().getDate();$('#modal-title').textContent='Novo gasto fixo';form.innerHTML=`<div class="form-grid"><div class="field full"><label>Nome da cobrança</label><input name="name" required placeholder="Ex.: Academia"></div><div class="field"><label>Valor</label><input name="value" type="text" inputmode="decimal" required placeholder="0,00"></div><div class="field"><label>Dia da cobrança</label><input name="day" type="number" min="1" max="31" value="${today}" required></div><div class="field full"><label>Cartão</label><select name="bank">${options(settings.cards.map(c=>c.name))}</select></div></div><div class="form-actions"><button type="button" class="btn ghost modal-cancel">Cancelar</button><button class="btn primary">Salvar gasto fixo</button></div>`;prepareMoneyField(form);form.onsubmit=e=>{e.preventDefault();const obj=Object.fromEntries(new FormData(form));obj.id=crypto.randomUUID();obj.value=parseMoney(obj.value);if(!Number.isFinite(obj.value)||obj.value<=0){toast('Informe um valor válido, como 2.912,76.');form.elements.value.focus();return}fixed.push(obj);save('mr_fixed',fixed);closeModal();renderAll();toast('Gasto fixo salvo.')}}
+  if(type==='fixed'){const today=new Date().getDate();$('#modal-title').textContent='Novo gasto fixo';form.innerHTML=`<div class="form-grid"><div class="field full"><label>Nome da cobrança</label><input name="name" required placeholder="Ex.: Academia"></div><div class="field full"><label>Categoria</label><select name="category">${options(CATEGORIES)}</select></div><div class="field"><label>Valor</label><input name="value" type="text" inputmode="decimal" required placeholder="0,00"></div><div class="field"><label>Dia da cobrança</label><input name="day" type="number" min="1" max="31" value="${today}" required></div><div class="field full"><label>Cartão</label><select name="bank">${options(settings.cards.map(c=>c.name))}</select></div></div><div class="form-actions"><button type="button" class="btn ghost modal-cancel">Cancelar</button><button class="btn primary">Salvar gasto fixo</button></div>`;prepareMoneyField(form);form.onsubmit=e=>{e.preventDefault();const obj=Object.fromEntries(new FormData(form));obj.id=crypto.randomUUID();obj.value=parseMoney(obj.value);if(!Number.isFinite(obj.value)||obj.value<=0){toast('Informe um valor válido, como 2.912,76.');form.elements.value.focus();return}obj.start=currentKey;fixed.push(obj);save('mr_fixed',fixed);closeModal();renderAll();toast('Gasto fixo salvo.')}}
   $('.modal-cancel').onclick=closeModal}
 function closeModal(){$('#modal-backdrop').hidden=true}
 document.addEventListener('click',e=>{const go=e.target.closest('[data-go]'),open=e.target.closest('[data-open]'),nav=e.target.closest('.nav-link');if(go)navigate(go.dataset.go);if(open)openModal(open.dataset.open);if(nav){e.preventDefault();navigate(nav.dataset.page)}if(e.target.matches('.modal-close'))closeModal();if(e.target.dataset.deleteTransaction){transactions=transactions.filter(x=>x.id!==e.target.dataset.deleteTransaction);save('mr_transactions',transactions);renderAll();toast('Lançamento removido.')}if(e.target.dataset.deleteActivity){activities=activities.filter(x=>x.id!==e.target.dataset.deleteActivity);save('mr_activities',activities);renderAll();toast('Atividade removida.')}if(e.target.dataset.deleteFixed){fixed=fixed.filter(x=>x.id!==e.target.dataset.deleteFixed);save('mr_fixed',fixed);renderAll();toast('Gasto fixo removido.')}});

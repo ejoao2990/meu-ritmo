@@ -28,6 +28,7 @@
       <a class="nav-link active" href="#inicio" data-page="inicio"><span>⌂</span> Início</a>
       <p class="nav-label">FINANÇAS</p>
       <a class="nav-link" href="#financeiro" data-page="financeiro"><span>↗</span> Financeiro</a>
+      <a class="nav-link" href="#cartoes" data-page="cartoes"><span>▤</span> Cartões</a>
       <a class="nav-link" href="#fixos" data-page="fixos"><span>↻</span> Gastos fixos</a>
       <a class="nav-link" href="#anual" data-page="anual"><span>▥</span> Visão anual</a>
       <p class="nav-label">MINHA ROTINA</p>
@@ -55,7 +56,7 @@
       <div class="stats-grid">
         <article class="stat-card income"><span class="stat-icon">↗</span><div><p>Renda total</p><strong id="stat-income">R$ 0,00</strong><small>Entradas registradas</small></div></article>
         <article class="stat-card expense"><span class="stat-icon">↘</span><div><p>Gastos do mês</p><strong id="stat-expense">R$ 0,00</strong><small>Saídas registradas</small></div></article>
-        <article class="stat-card balance"><span class="stat-icon">◎</span><div><p>Saldo</p><strong id="stat-balance">R$ 0,00</strong><small>Renda menos gastos</small></div></article>
+        <article class="stat-card balance"><span class="stat-icon">◎</span><div><p>Saldo</p><strong id="stat-balance">R$ 0,00</strong><small>Renda menos faturas pagas</small></div></article>
         <article class="stat-card habits"><span class="stat-icon">✓</span><div><p>Atividades</p><strong id="stat-activities">0</strong><small>Concluídas este mês</small></div></article>
       </div>
 
@@ -67,15 +68,22 @@
 
     <section class="page" id="financeiro">
       <div class="page-intro"><div><p class="eyebrow">FINANÇAS</p><h2>Seu dinheiro, sem mistério.</h2><p>Registre rendas, gastos e PIX. As faturas são calculadas automaticamente.</p></div><button class="btn primary" data-open="transaction">+ Novo lançamento</button></div>
-      <div class="summary-row"><article><small>Receitas</small><strong id="fin-income">R$ 0,00</strong></article><article><small>Gastos</small><strong id="fin-expense">R$ 0,00</strong></article><article><small>Saldo</small><strong id="fin-balance">R$ 0,00</strong></article><article class="invoice"><small>Próxima fatura</small><strong id="next-invoice">R$ 0,00</strong></article></div>
+      <div class="summary-row"><article><small>Receitas</small><strong id="fin-income">R$ 0,00</strong></article><article><small>Gastos</small><strong id="fin-expense">R$ 0,00</strong></article><article><small>Saldo</small><strong id="fin-balance">R$ 0,00</strong></article><article class="invoice"><small>Faturas em aberto</small><strong id="next-invoice">R$ 0,00</strong></article></div>
       <div class="dashboard-grid finance-grid"><article class="panel"><div class="panel-head"><div><p class="eyebrow">POR CATEGORIA</p><h3>Onde seu dinheiro foi</h3></div></div><div class="donut-wrap"><canvas id="category-chart" width="240" height="240"></canvas><div id="category-legend" class="chart-legend"></div></div></article><article class="panel"><div class="panel-head"><div><p class="eyebrow">CARTÕES</p><h3>Faturas previstas</h3></div></div><div id="invoice-list" class="invoice-list"></div></article></div>
       <article class="panel table-panel"><div class="panel-head"><div><p class="eyebrow">HISTÓRICO</p><h3>Últimos lançamentos</h3></div><select id="transaction-filter"><option value="all">Todos</option><option value="renda">Rendas</option><option value="gasto">Gastos</option><option value="pix">PIX</option></select></div><div class="table-scroll"><table><thead><tr><th>Tipo</th><th>Origem</th><th>Categoria / Banco</th><th>Data</th><th>Valor</th><th></th></tr></thead><tbody id="transaction-table"></tbody></table></div></article>
     </section>
 
+    <section class="page" id="cartoes">
+      <div class="page-intro"><div><h2>Faturas</h2><label>Mês <input type="month" id="card-month"></label></div>
+        <button class="btn primary" data-open="card">+ Novo cartão</button>
+        <button class="btn ghost" data-open="category">+ Nova categoria</button>
+      </div>
+      <div class="cards-grid" id="card-list"></div>
+    </section>
     <section class="page" id="fixos"><div class="page-intro"><div><p class="eyebrow">GASTOS FIXOS</p><h2>Recorrências sob controle.</h2><p>Cadastre cobranças que voltam todo mês no cartão.</p></div><button class="btn primary" data-open="fixed">+ Novo gasto fixo</button></div><div id="fixed-grid" class="cards-grid"></div></section>
-    <section class="page" id="anual"><div class="page-intro"><div><p class="eyebrow">VISÃO ANUAL</p><h2>O ano contado em números.</h2><p>Compare renda e gastos mês a mês.</p></div></div><article class="panel"><div class="panel-head"><h3>Renda × gastos</h3></div><canvas id="annual-chart" height="110"></canvas></article><article class="panel table-panel"><div class="panel-head"><h3>3 maiores gastos de cada mês</h3></div><div id="annual-top" class="annual-top"></div></article></section>
+    <section class="page" id="anual"><div class="page-intro"><div><p class="eyebrow">VISÃO ANUAL</p><h2>O ano contado em números.</h2><p>Compare renda e gastos mês a mês.</p></div></div><article class="panel"><div class="panel-head"><h3>Renda × gastos</h3></div><canvas id="annual-chart" height="110"></canvas></article><article class="panel table-panel"><div class="panel-head"><h3>3 categorias com maior gasto por mês</h3></div><div id="annual-top" class="annual-top"></div></article></section>
 
-    <section class="page" id="rotina"><div class="page-intro"><div><p class="eyebrow">MINHA ROTINA</p><h2>Pequenas ações. Grandes mudanças.</h2><p>Registre o que fez e acompanhe sua consistência.</p></div><button class="btn primary" data-open="activity">+ Registrar atividade</button></div><div id="habit-summary" class="habit-summary"></div><article class="panel table-panel"><div class="panel-head"><h3>Atividades recentes</h3></div><div class="table-scroll"><table><thead><tr><th>Atividade</th><th>O que fiz</th><th>Data</th><th>Horário</th><th>Duração</th><th></th></tr></thead><tbody id="activity-table"></tbody></table></div></article></section>
+    <section class="page" id="rotina"><div class="page-intro"><div><p class="eyebrow">MINHA ROTINA</p><h2>Pequenas ações. Grandes mudanças.</h2><p>Registre o que fez e acompanhe sua consistência.</p></div><button class="btn ghost" data-open="habit">+ Nova atividade ou tarefa</button><button class="btn primary" data-open="activity">+ Registrar atividade</button></div><div id="habit-summary" class="habit-summary"></div><article class="panel table-panel"><div class="panel-head"><h3>Atividades recentes</h3></div><div class="table-scroll"><table><thead><tr><th>Atividade</th><th>O que fiz</th><th>Data</th><th>Horário</th><th>Duração</th><th></th></tr></thead><tbody id="activity-table"></tbody></table></div></article></section>
     <section class="page" id="calendario"><div class="page-intro"><div><p class="eyebrow">CALENDÁRIO</p><h2>Seu mês em cores.</h2><p>Cada ponto é uma atividade concluída.</p></div><div class="month-switch"><button id="prev-month">‹</button><strong id="calendar-label"></strong><button id="next-month">›</button></div></div><div class="calendar panel" id="calendar"></div><div id="activity-legend" class="activity-legend"></div></section>
     <section class="page" id="insights"><div class="page-intro"><div><p class="eyebrow">INSIGHTS</p><h2>Entenda o seu ritmo.</h2><p>Descubra quando você rende mais em cada atividade.</p></div></div><div class="dashboard-grid"><article class="panel"><div class="panel-head"><h3>Dias mais ativos</h3></div><div id="weekday-bars" class="bars"></div></article><article class="panel"><div class="panel-head"><h3>Horários preferidos</h3></div><div id="time-insights" class="insight-list"></div></article></div></section>
   </main>
@@ -84,7 +92,7 @@
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button class="modal-close" aria-label="Fechar">×</button><p class="eyebrow" id="modal-kicker">NOVO REGISTRO</p><h2 id="modal-title">Novo lançamento</h2><form id="modal-form"></form></div>
   </div>
   <div class="toast" id="toast" role="status"></div>
-  <script src="app.js?v=10"></script>
-  <script type="module" src="firebase.js?v=9"></script>
+  <script src="app.js?v=11"></script>
+  <script type="module" src="firebase.js?v=11"></script>
 </body>
 </html>

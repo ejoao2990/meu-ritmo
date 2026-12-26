@@ -122,6 +122,7 @@ onAuthStateChanged(auth,async user=>{
     else await saveState({
       transactions:JSON.parse(localStorage.getItem('mr_transactions')||'[]'),
       activities:JSON.parse(localStorage.getItem('mr_activities')||'[]'),
+      settings:JSON.parse(localStorage.getItem('mr_settings')||'{}'),
       fixed:JSON.parse(localStorage.getItem('mr_fixed')||'[]')
     });
     gate.hidden=true;

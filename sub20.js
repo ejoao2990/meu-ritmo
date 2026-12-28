@@ -63,17 +63,21 @@ function render(){
  sessions=[...(m==='2027-01'?january():[]),...all.filter(x=>x.plan&&x.date.startsWith(m))].sort((a,b)=>a.date.localeCompare(b.date));
  const body=all.filter(x=>x.body).sort((a,b)=>b.date.localeCompare(a.date));
  const photo=body.find(x=>x.photo);
- report.innerHTML='<h2>Resumo · '+m+'</h2><div class="sGrid">'+dashboard+'</div><p>Semanas de segunda a domingo · FC média ponderada pela duração</p>'+
+ report.innerHTML='<h2>Resumo · '+m+'</h2><div class="sCards sStats">'+dashboard+'</div><p>Semanas de segunda a domingo · FC média ponderada pela duração</p>'+
  '<h2>Medidas e fotos</h2>'+button('body','Registrar evolução')+'<p>Próxima foto: '+(photo?date(day(photo.date,15)):'registre a primeira')+'</p>'+
  body.map(x=>'<article class="panel'+(x.date.startsWith(m)?'':' sOnly')+'"><p>'+date(x.date)+' · '+esc(x.weight||'—')+' kg · '+esc(x.waist||'—')+' cm</p>'+(x.photo?'<img alt="Evolução corporal" src="'+x.photo+'">':'')+'</article>').join('')+
- '<h2>Treinos</h2>'+button('plan','Adicionar treino')+sessions.map((x,i)=>{
+ '<h2>Treinos</h2>'+button('plan','Adicionar treino')+'<div class="sCards sTraining">'+sessions.map((x,i)=>{
   const r=records[x.id||x.date]||{};
   const guide=x.group?exercises.filter(e=>!e[3]||e[3]===x.group).map(([name,reps,url])=>'<p><a target="_blank" rel="noopener" href="'+(url.startsWith('https:')?url:'https://musclewiki.com/pt-br/exercise/'+url)+'">'+name+'</a> · '+reps+'</p>').join(''):'';
-  return '<article class="panel"><h3>'+date(x.date)+' · '+esc(x.name)+'</h3><p>'+esc(x.notes)+'</p>'+guide+
+  const info='<p>'+esc(x.notes)+'</p>'+guide+
   (r.done?'<p>✓ Feito em '+stamp(r.done)+'</p>'+Object.entries(fields).filter(([k])=>r[k]).map(([k,label])=>'<p>'+label+' · '+esc(r[k])+'</p>').join('')+
   Object.keys(columns).map(k=>(r[k]||[]).map(row=>'<p>'+row.map((v,j)=>columns[k][j]+' '+esc(v)).join(' · ')+'</p>').join('')).join(''):'')+
+  '';
+  const title='<span class="sDate">'+date(x.date)+'</span><h3>'+esc(x.name)+'</h3>';
+  const details=x.notes||r.done||guide?'<details><summary>'+ (r.done?'✓ Feito · Ver registro':'Ver detalhes')+'</summary>'+info+'</details>':'';
+  return '<article class="panel'+(r.done?' sDone':'')+'">'+title+details+
   (x.type==='Folga'?'':button(i,r.done?'Editar registro':'Marcar como feito'))+'</article>';
- }).join('');
+ }).join('')+'</div>';
 }
 
 window.addEventListener('sub20-ready',({detail:{db,uid}})=>{
@@ -85,6 +89,12 @@ window.addEventListener('sub20-ready',({detail:{db,uid}})=>{
  },()=>byId('sStatus').textContent='Erro ao carregar histórico');
 });
 month.onchange=()=>{if(month.value)render()};
+let closedDetails=[];
+window.addEventListener('beforeprint',()=>{
+ closedDetails=[...report.querySelectorAll('details:not([open])')];
+ closedDetails.forEach(el=>el.open=true);
+});
+window.addEventListener('afterprint',()=>closedDetails.forEach(el=>el.open=false));
 byId('sPdf').onclick=()=>{
  document.querySelectorAll('#sub20 img').forEach(img=>img.loading='eager');
  window.print();

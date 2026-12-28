@@ -125,6 +125,7 @@ onAuthStateChanged(auth,async user=>{
       settings:JSON.parse(localStorage.getItem('mr_settings')||'{}'),
       fixed:JSON.parse(localStorage.getItem('mr_fixed')||'[]')
     });
+    window.dispatchEvent(new CustomEvent('sub20-ready',{detail:{db,uid:user.uid}}));
     gate.hidden=true;
     setSync('Sincronizado');
     if(await isSupported()){

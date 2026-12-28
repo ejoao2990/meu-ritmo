@@ -32,6 +32,7 @@
       <a class="nav-link" href="#fixos" data-page="fixos"><span>↻</span> Gastos fixos</a>
       <a class="nav-link" href="#anual" data-page="anual"><span>▥</span> Visão anual</a>
       <p class="nav-label">MINHA ROTINA</p>
+      <a class="nav-link" href="#sub20" data-page="sub20"><span>5</span> Sub20</a>
       <a class="nav-link" href="#rotina" data-page="rotina"><span>✓</span> Atividades</a>
       <a class="nav-link" href="#calendario" data-page="calendario"><span>□</span> Calendário</a>
       <a class="nav-link" href="#insights" data-page="insights"><span>⌁</span> Insights</a>
@@ -86,6 +87,15 @@
     <section class="page" id="rotina"><div class="page-intro"><div><p class="eyebrow">MINHA ROTINA</p><h2>Pequenas ações. Grandes mudanças.</h2><p>Registre o que fez e acompanhe sua consistência.</p></div><button class="btn ghost" data-open="habit">+ Nova atividade ou tarefa</button><button class="btn primary" data-open="activity">+ Registrar atividade</button></div><div id="habit-summary" class="habit-summary"></div><article class="panel table-panel"><div class="panel-head"><h3>Atividades recentes</h3></div><div class="table-scroll"><table><thead><tr><th>Atividade</th><th>O que fiz</th><th>Data</th><th>Horário</th><th>Duração</th><th></th></tr></thead><tbody id="activity-table"></tbody></table></div></article></section>
     <section class="page" id="calendario"><div class="page-intro"><div><p class="eyebrow">CALENDÁRIO</p><h2>Seu mês em cores.</h2><p>Cada ponto é uma atividade concluída.</p></div><div class="month-switch"><button id="prev-month">‹</button><strong id="calendar-label"></strong><button id="next-month">›</button></div></div><div class="calendar panel" id="calendar"></div><div id="activity-legend" class="activity-legend"></div></section>
     <section class="page" id="insights"><div class="page-intro"><div><p class="eyebrow">INSIGHTS</p><h2>Entenda o seu ritmo.</h2><p>Descubra quando você rende mais em cada atividade.</p></div></div><div class="dashboard-grid"><article class="panel"><div class="panel-head"><h3>Dias mais ativos</h3></div><div id="weekday-bars" class="bars"></div></article><article class="panel"><div class="panel-head"><h3>Horários preferidos</h3></div><div id="time-insights" class="insight-list"></div></article></div></section>
+    <section class="page" id="sub20">
+      <div class="page-intro"><div><h2>5 km em menos de 20 minutos</h2>
+        <label>Mês <input type="month" id="sMonth" value="2027-01" min="2027-01"></label></div>
+        <button class="btn primary" id="sPdf">Salvar como PDF</button>
+      </div>
+      <p id="sStatus" role="status">Carregando histórico…</p>
+      <div id="sReport"></div>
+      <dialog id="sDialog" class="panel"><form id="sForm"></form></dialog>
+    </section>
   </main>
 
   <div class="modal-backdrop" id="modal-backdrop" hidden>
@@ -93,6 +103,7 @@
   </div>
   <div class="toast" id="toast" role="status"></div>
   <script src="app.js?v=12"></script>
-  <script type="module" src="firebase.js?v=11"></script>
+  <script type="module" src="sub20.js"></script>
+  <script type="module" src="firebase.js?v=13"></script>
 </body>
 </html>
